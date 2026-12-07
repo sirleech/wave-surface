@@ -1,6 +1,6 @@
-"""Wave surface: a thin shell shaped by the interference of two point sources.
+"""Wave surface: a thin shell shaped by a choice of wave patterns.
 
-Uses the formula and ranges of the Wolfram demonstration "3D Waves"
+The default pattern uses the formula and ranges of the Wolfram demonstration "3D Waves"
 by Jesse Nochella, https://demonstrations.wolfram.com/3DWaves/
 
 Open in CQ-editor and press F5, or run with python to write
@@ -24,6 +24,24 @@ vertical_scale = 0.5    # 1 = same height proportions as the demonstration
 foot_height = 3.0       # underside this close to the bed is filled flat, 0 = none
 foot_margin = 2.0       # strip along each edge with no feet, keeps the edges clean
 foot_feather = 5.0      # distance inside that strip over which feet fade to full
+
+# Which wave to build:
+#   "interference"  two point sources, as in the demonstration
+#   "fading"        two sources whose ripples die away with distance
+#   "beats"         two sources at slightly different frequencies
+#   "sharp"         two sources with narrow crests and broad troughs
+#   "ring"          several sources round a circle
+#   "quasicrystal"  straight waves crossing at even angles
+#   "spiral"        spiral arms from the middle
+#   "chladni"       the figures of a vibrating plate
+pattern = "interference"
+
+# Used by one pattern each
+ring_sources = 5        # "ring": number of sources, 2 to 12
+crystal_waves = 5       # "quasicrystal": number of wave directions, 2 to 12
+spiral_arms = 3         # "spiral": number of arms, 1 to 12
+chladni_n = 3           # "chladni": first mode number, 1 to 12
+chladni_m = 5           # "chladni": second mode number, 1 to 12
 
 # Waves, same values as the demonstration's sliders
 amplitude_1 = 10        # amplitude of source 1, -10 to 10
@@ -58,24 +76,76 @@ if not 1 <= frequency <= 15:
 if not 8 <= points_per_wave <= 40:
     raise ValueError("points_per_wave must be between 8 and 40")
 
+PATTERNS = ("interference", "fading", "beats", "sharp", "ring", "quasicrystal", "spiral", "chladni")
+if pattern not in PATTERNS:
+    raise ValueError(f"pattern must be one of: {', '.join(PATTERNS)}")
+for name, value, lowest in (("ring_sources", ring_sources, 2), ("crystal_waves", crystal_waves, 2),
+                            ("spiral_arms", spiral_arms, 1), ("chladni_n", chladni_n, 1),
+                            ("chladni_m", chladni_m, 1)):
+    if not (isinstance(value, int) and lowest <= value <= 12):
+        raise ValueError(f"{name} must be a whole number from {lowest} to 12")
+
 mm_per_unit = length / 10           # across the plot; same in X and Y
 # The demonstration draws heights -50..50 in a box 0.4 times as tall as it is wide
 mm_per_height = 0.4 * length / 100 * vertical_scale
+# Shortest wavelength in the pattern, in mm; sets how finely the surface is built
 wavelength = 2 * math.pi / frequency * mm_per_unit
+if pattern == "beats":
+    wavelength /= 1.15
+elif pattern == "chladni":
+    wavelength = 2 * min(length, width) / max(chladni_n, chladni_m)
 if max(length, width) / wavelength > 24:
-    raise ValueError(f"width must be at most {24 * wavelength:g} at this frequency and length")
+    raise ValueError(f"too many waves for this pattern: make length or width at most "
+                     f"{24 * wavelength:g}, or lower the frequency")
+
+
+def waves(x, y):
+    """The chosen pattern in the demonstration's height units at x, y in mm.
+
+    The result stays within plus or minus (|amplitude_1| + |amplitude_2|).
+    Takes single numbers or numpy arrays.
+    """
+    u = (x - length / 2) / mm_per_unit      # plot units, (0, 0) in the middle
+    v = (y - width / 2) / mm_per_unit
+    total = abs(amplitude_1) + abs(amplitude_2)
+
+    def ripple(source, f=frequency):
+        """Distance from a source and the cosine wave spreading from it."""
+        r = np.hypot(u - source[0], v - source[1])
+        return r, np.cos(f * r - phase)
+
+    pair = ((amplitude_1, source_1), (amplitude_2, source_2))
+    if pattern == "interference":
+        return sum(a * ripple(s)[1] for a, s in pair)
+    if pattern == "fading":
+        return sum(a * wave / np.sqrt(1 + r) for a, s in pair for r, wave in [ripple(s)])
+    if pattern == "beats":
+        return (amplitude_1 * ripple(source_1)[1]
+                + amplitude_2 * ripple(source_2, 1.15 * frequency)[1])
+    if pattern == "sharp":
+        return sum(a * (2 * ((1 + ripple(s)[1]) / 2) ** 3 - 1) for a, s in pair)
+    if pattern == "ring":
+        angles = [2 * math.pi * k / ring_sources for k in range(ring_sources)]
+        return total / ring_sources * sum(
+            ripple((3.5 * math.cos(t), 3.5 * math.sin(t)))[1] for t in angles)
+    if pattern == "quasicrystal":
+        angles = [math.pi * k / crystal_waves for k in range(crystal_waves)]
+        return total / crystal_waves * sum(
+            np.cos(frequency * (u * math.cos(t) + v * math.sin(t)) - phase) for t in angles)
+    if pattern == "spiral":
+        r = np.hypot(u, v)
+        # fade in over the first unit, where the arms would otherwise collide
+        return total * np.minimum(1, r) * np.cos(
+            frequency * r + spiral_arms * np.arctan2(v, u) - phase)
+    # chladni: fitted to the part, so frequency and phase do not apply
+    across, along = math.pi * x / length, math.pi * y / width
+    return total / 2 * (np.sin(chladni_n * across) * np.sin(chladni_m * along)
+                        + np.sin(chladni_m * across) * np.sin(chladni_n * along))
 
 
 def height(x, y):
-    """Top surface Z in mm at x, y (mm from the lower-left corner), around Z=0.
-
-    Takes single numbers or numpy arrays.
-    """
-    u = (x - length / 2) / mm_per_unit
-    v = (y - width / 2) / mm_per_unit
-    wave = sum(a * np.cos(frequency * np.hypot(u - su, v - sv) - phase)
-               for a, (su, sv) in ((amplitude_1, source_1), (amplitude_2, source_2)))
-    return wave * mm_per_height
+    """Top surface Z in mm at x, y (mm from the lower-left corner), around Z=0."""
+    return waves(x, y) * mm_per_height
 
 
 # Points on a ball of radius `thickness`: how far sideways, and how far down
@@ -113,8 +183,10 @@ def spline_axis(size, spans):
 
 
 def build():
-    xknots, xmults, xs = spline_axis(length, max(16, math.ceil(length / wavelength * points_per_wave)))
-    yknots, ymults, ys = spline_axis(width, max(16, math.ceil(width / wavelength * points_per_wave)))
+    # narrow crests need more points than a plain wave of the same length
+    per_wave = points_per_wave * (1.5 if pattern == "sharp" else 1)
+    xknots, xmults, xs = spline_axis(length, max(16, math.ceil(length / wavelength * per_wave)))
+    yknots, ymults, ys = spline_axis(width, max(16, math.ceil(width / wavelength * per_wave)))
     # The wave heights are used as control points, so the surface is a close,
     # slightly softened version of the formula that can never overshoot it.
     z_top = np.array([[float(height(x, y)) for y in ys] for x in xs])
@@ -205,7 +277,7 @@ if "show_object" in globals():  # running inside CQ-editor
 
     view = Preview(part.val().wrapped)
     view.SetOwnDeviationCoefficient(1e-3)
-    view.SetOwnDeviationAngle(0.5 if frequency <= 5 else 1.0)
+    view.SetOwnDeviationAngle(0.5 if wavelength >= 12 else 1.0)
     show_object(view, name="wave_surface")
 
     # Make the Export menu's STL use write_stl instead of the coarse screen mesh

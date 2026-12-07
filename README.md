@@ -1,7 +1,8 @@
 # wave-surface
 
-A parametric thin shell shaped by the interference pattern of two point sources,
-for 3D printing. Formula and ranges follow the Wolfram demonstration
+A parametric thin shell shaped by a choice of wave patterns, for 3D printing. The
+default pattern, two-source interference, follows the formula and ranges of the Wolfram
+demonstration
 [3D Waves](https://demonstrations.wolfram.com/3DWaves/) by Jesse Nochella.
 
 The surface is a close approximation: a smooth spline that softens the waves a little
@@ -17,12 +18,38 @@ is still raised and will need supports. At the defaults the feet cover about 16%
 footprint. On parts only a few centimetres across, reduce the margin and feather or
 there will be little or no flat contact.
 
+## Patterns
+
+Choose one with `pattern`. The amplitudes set the height of every pattern.
+
+| `pattern` | Shape | Also uses |
+|---|---|---|
+| `"interference"` (default) | Two point sources, as in the demonstration | `source_1`, `source_2`, `frequency`, `phase` |
+| `"fading"` | Two sources whose ripples die away with distance | the same |
+| `"beats"` | Source 2 runs 15% faster, giving slow swells | the same |
+| `"sharp"` | Narrow crests and broad troughs | the same |
+| `"ring"` | Sources spaced round a circle in the middle | `ring_sources`, `frequency`, `phase` |
+| `"quasicrystal"` | Straight waves crossing at even angles; 3 gives hexagons | `crystal_waves`, `frequency`, `phase` |
+| `"spiral"` | Spiral arms from the middle | `spiral_arms`, `frequency`, `phase` |
+| `"chladni"` | Figures of a vibrating plate, fitted to the part | `chladni_n`, `chladni_m` |
+
+In `"ring"`, `"quasicrystal"`, `"spiral"` and `"chladni"` the two amplitudes are added
+together (ignoring sign) to set the height, and the source positions are not used.
+The feet follow the troughs, so how much of the part touches the bed depends on the
+pattern.
+
 ## Settings
 
 Edit these at the top of `wave_surface.py`.
 
 | Setting | Default | Meaning |
 |---|---|---|
+| `pattern` | `"interference"` | Which wave to build, see above |
+| `ring_sources` | 5 | Sources in `"ring"`, 2 to 12 |
+| `crystal_waves` | 5 | Wave directions in `"quasicrystal"`, 2 to 12 |
+| `spiral_arms` | 3 | Arms in `"spiral"`, 1 to 12 |
+| `chladni_n` | 3 | First mode number in `"chladni"`, 1 to 12 |
+| `chladni_m` | 5 | Second mode number in `"chladni"`, 1 to 12 |
 | `length` | 100 | Size along X, mm |
 | `width` | 180 | Size along Y, mm |
 | `thickness` | 0.5 | Shell wall, mm |
@@ -70,7 +97,7 @@ Frequencies near 15 take about half a minute to draw.
 Based on ["3D Waves"](https://demonstrations.wolfram.com/3DWaves/) by Jesse Nochella,
 [Wolfram Demonstrations Project](https://demonstrations.wolfram.com/), licensed under
 CC BY-NC-SA 3.0. The formula and control ranges were rewritten in Python with CadQuery
-as a printable shell, with new defaults.
+as a printable shell, with new defaults and additional patterns.
 
 This project is licensed under
 [CC BY-NC-SA 3.0 Unported](https://creativecommons.org/licenses/by-nc-sa/3.0/):

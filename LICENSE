@@ -24,7 +24,8 @@ Licensed under CC BY-NC-SA 3.0 Unported.
 
 Changes: the wave formula and control ranges were rewritten in Python with
 CadQuery as a printable thin shell, with sizes in mm, a wall thickness, a
-spline approximation of the surface and new default values.
+spline approximation of the surface, new default values and additional wave
+patterns.
 
 Provided as is, without warranty of any kind. Neither Jesse Nochella nor
 Wolfram Research endorses this work.
