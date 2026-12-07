@@ -1,0 +1,30 @@
+Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported
+(CC BY-NC-SA 3.0)
+
+Copyright (c) 2026 Christopher Lee
+
+This work is licensed under the Creative Commons
+Attribution-NonCommercial-ShareAlike 3.0 Unported License.
+
+Summary:    https://creativecommons.org/licenses/by-nc-sa/3.0/
+Legal code: https://creativecommons.org/licenses/by-nc-sa/3.0/legalcode
+
+The legal code at the link above is the license; the points below are only a
+reminder. You may share and adapt this work if you:
+
+- give credit, including the attribution below, and say what you changed
+- do not use it for commercial purposes
+- distribute your adaptations under the same license
+
+Based on
+--------
+"3D Waves" by Jesse Nochella, Wolfram Demonstrations Project
+https://demonstrations.wolfram.com/3DWaves/
+Licensed under CC BY-NC-SA 3.0 Unported.
+
+Changes: the wave formula and control ranges were rewritten in Python with
+CadQuery as a printable thin shell, with sizes in mm, a wall thickness, a
+spline approximation of the surface and new default values.
+
+Provided as is, without warranty of any kind. Neither Jesse Nochella nor
+Wolfram Research endorses this work.

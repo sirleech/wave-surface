@@ -50,3 +50,16 @@ Above frequencies 4 and 6 the STL is meshed more coarsely to keep the export qui
 The script sets its own display precision so CQ-editor stays responsive. Because of
 this, export STL and STEP by running the script with `python`, not from CQ-editor's
 Export menu. Frequencies near 15 take about half a minute to draw.
+
+## Credit and license
+
+Based on ["3D Waves"](https://demonstrations.wolfram.com/3DWaves/) by Jesse Nochella,
+[Wolfram Demonstrations Project](https://demonstrations.wolfram.com/), licensed under
+CC BY-NC-SA 3.0. The formula and control ranges were rewritten in Python with CadQuery
+as a printable shell, with new defaults.
+
+This project is licensed under
+[CC BY-NC-SA 3.0 Unported](https://creativecommons.org/licenses/by-nc-sa/3.0/):
+credit the sources, no commercial use, and share adaptations under the same license.
+See [LICENSE](LICENSE). Neither the demonstration's author nor Wolfram Research
+endorses this project.
