@@ -1,0 +1,7 @@
+# Generated from the part script
+*.stl
+*.step
+# Slicer project files
+*.3mf
+__pycache__/
+.DS_Store

@@ -1,0 +1,21 @@
+name: cadquery
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - cadquery=2.8.0
+  - logbook
+  - path
+  - pyqt=5
+  - pyqtgraph
+  - qtawesome=1.4.0
+  - qtconsole>=5.5.1,<5.7.0
+  - requests
+  - spyder-kernels
+  - ipython
+  - pytest
+  - pip
+  - git
+  - pip:
+      # conda supplies its dependencies above
+      - git+https://github.com/CadQuery/CQ-editor.git@0.7.0
