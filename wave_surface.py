@@ -37,7 +37,10 @@ source_2 = (2.1, 0.8)
 
 # Surface detail
 points_per_wave = 10    # higher follows the formula more closely and is slower
+mesh_size = 0.4         # STL triangle size, mm; smaller is smoother, bigger file
 
+if not 0.1 <= mesh_size <= 2:
+    raise ValueError("mesh_size must be between 0.1 and 2")
 if length <= 0 or width <= 0:
     raise ValueError("length and width must be greater than 0")
 if thickness <= 0:
@@ -146,10 +149,47 @@ def build():
     solid = cq.Solid.makeSolid(cq.Shell.makeShell([top, bottom, *walls])).fix()
     if not solid.isValid():
         raise ValueError("could not build a valid solid; try other settings")
-    return cq.Workplane("XY").add(solid)
+    surfaces = [Geom_BSplineSurface(points, xknots, yknots, xmults, ymults, 3, 3)
+                for points in (upper, lower)]
+    return cq.Workplane("XY").add(solid), surfaces
 
 
-part = build()
+def write_stl(path):
+    """Write an STL with small, even triangles sampled from the exact surfaces.
+
+    OpenCascade's own mesher leaves long, uneven facets on these waves.
+    """
+    xs = np.linspace(0, length, math.ceil(length / mesh_size) + 1)
+    ys = np.linspace(0, width, math.ceil(width / mesh_size) + 1)
+    top, bottom = (np.array([[(x, y, s.Value(x, y).Z()) for y in ys] for x in xs])
+                   for s in surfaces)
+
+    def strip(a, b):
+        """Triangles between two rows of points, facing to the left of a to b."""
+        return np.concatenate([np.stack([a[:-1], a[1:], b[1:]], axis=1),
+                               np.stack([a[:-1], b[1:], b[:-1]], axis=1)])
+
+    triangles = []
+    for i in range(len(xs) - 1):
+        triangles.append(strip(top[i], top[i + 1])[:, ::-1])    # faces up
+        triangles.append(strip(bottom[i], bottom[i + 1]))        # faces down
+    # The four cut edges, walking round the outline anticlockwise
+    for edge in (lambda g: g[:, 0], lambda g: g[-1, :], lambda g: g[::-1, -1], lambda g: g[0, ::-1]):
+        triangles.append(strip(edge(bottom), edge(top)))
+    triangles = np.concatenate(triangles)
+
+    normals = np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0])
+    normals /= np.linalg.norm(normals, axis=1, keepdims=True)
+    records = np.zeros(len(triangles), dtype=[("normal", "<f4", 3), ("corners", "<f4", (3, 3)),
+                                             ("unused", "<u2")])
+    records["normal"] = normals
+    records["corners"] = triangles
+    with open(path, "wb") as f:
+        f.write(bytes(80) + np.uint32(len(records)).tobytes() + records.tobytes())
+    return len(records)
+
+
+part, surfaces = build()
 
 if "show_object" in globals():  # running inside CQ-editor
     # CQ-editor's default display precision locks it up on wavy surfaces from
@@ -167,16 +207,24 @@ if "show_object" in globals():  # running inside CQ-editor
     view.SetOwnDeviationCoefficient(1e-3)
     view.SetOwnDeviationAngle(0.5 if frequency <= 5 else 1.0)
     show_object(view, name="wave_surface")
+
+    # Make the Export menu's STL use write_stl instead of the coarse screen mesh
+    from cq_editor.widgets import object_tree
+    original = getattr(object_tree.export, "original", object_tree.export)
+
+    def export_smooth(shapes, kind, path, precision=None):
+        if kind == "stl" and len(shapes) == 1 and hasattr(shapes[0], "write_stl"):
+            shapes[0].write_stl(path)
+        else:
+            original(shapes, kind, path, precision)
+
+    export_smooth.original = original
+    object_tree.export = export_smooth
+    view.write_stl = write_stl
 else:
     box = part.val().BoundingBox()  # measured before meshing, which loosens it
     cq.exporters.export(part, "wave_surface.step")
-    # A fine mesh of many tight waves takes minutes, so coarsen it in steps
-    if frequency <= 4:
-        tolerance, angle = 0.05, 0.3
-    elif frequency <= 6:
-        tolerance, angle = 0.1, 0.5
-    else:
-        tolerance, angle = 0.1, 1.0
-    cq.exporters.export(part, "wave_surface.stl", tolerance=tolerance, angularTolerance=angle)
+    count = write_stl("wave_surface.stl")
     print(f"valid: {part.val().isValid()}, solids: {part.solids().size()}")
     print(f"size: {box.xlen:.2f} x {box.ylen:.2f} x {box.zlen:.2f} mm")
+    print(f"STL triangles: {count}")

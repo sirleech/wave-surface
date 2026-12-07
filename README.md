@@ -37,6 +37,7 @@ Edit these at the top of `wave_surface.py`.
 | `source_1` | (-4.05, -2) | Position in plot units |
 | `source_2` | (2.1, 0.8) | Position in plot units |
 | `points_per_wave` | 10 | Surface detail, 8 to 40 |
+| `mesh_size` | 0.4 | STL triangle size, mm, 0.1 to 2 |
 
 The plot is 10 units along the length, with (0, 0) in the middle of the part. Waves
 keep their shape when `width` differs from `length`. At the default size and scale,
@@ -56,12 +57,13 @@ mamba run -n cadquery python wave_surface.py
 mamba run -n cadquery cq-editor wave_surface.py
 ```
 
-Above frequencies 4 and 6 the STL is meshed more coarsely to keep the export quick.
+Both the script and CQ-editor's Export menu write the STL with small, even triangles
+sampled from the exact surfaces, sized by `mesh_size`. At the defaults the file is about
+23 MB; raise `mesh_size` for a smaller, more faceted one.
 
-The script sets its own display precision so CQ-editor stays responsive. CQ-editor's
-Export menu works for STL and STEP. Its STL uses the mesh drawn on screen, which is
-coarser than the script's at low frequencies; run the script with `python` for the finer
-one. Frequencies near 15 take about half a minute to draw.
+The script sets its own display precision so CQ-editor stays responsive, so the model on
+screen looks coarser than the exported file. STEP export holds the exact surfaces.
+Frequencies near 15 take about half a minute to draw.
 
 ## Credit and license
 
