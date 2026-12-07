@@ -6,8 +6,16 @@ for 3D printing. Formula and ranges follow the Wolfram demonstration
 
 The surface is a close approximation: a smooth spline that softens the waves a little
 and does not overshoot them. The wall is at least `thickness` everywhere, measured
-square to the surface, and thicker where the waves curve tightly. The lowest points of
-the underside sit at Z=0; there is no flat base, so printing it will need supports.
+square to the surface, and thicker where the waves curve tightly.
+
+For bed adhesion, the troughs have flat feet on their undersides: wherever the underside
+is within `foot_height` of the bed it is filled down to Z=0, easing smoothly back to the
+plain underside. This only adds material below, so the top surface is unchanged. There
+are no feet within `foot_margin` of an edge, and they fade in over the next
+`foot_feather`, so the cut edges are the same as a plain shell. The rest of the underside
+is still raised and will need supports. At the defaults the feet cover about 6% of the
+footprint. On parts only a few centimetres across, reduce the margin and feather or
+there will be little or no flat contact.
 
 ## Settings
 
@@ -19,6 +27,9 @@ Edit these at the top of `wave_surface.py`.
 | `width` | 180 | Size along Y, mm |
 | `thickness` | 0.5 | Shell wall, mm |
 | `vertical_scale` | 0.5 | 1 keeps the demonstration's height proportions |
+| `foot_height` | 2 | Depth of the flat feet, mm; larger gives more contact, 0 none |
+| `foot_margin` | 3 | Strip along each edge with no feet, mm |
+| `foot_feather` | 12 | Distance over which feet fade in, mm |
 | `amplitude_1` | 10 | Amplitude of source 1, -10 to 10 |
 | `amplitude_2` | 10 | Amplitude of source 2, -10 to 10 |
 | `frequency` | 5 | Radians per plot unit, 1 to 15 |
@@ -47,9 +58,10 @@ mamba run -n cadquery cq-editor wave_surface.py
 
 Above frequencies 4 and 6 the STL is meshed more coarsely to keep the export quick.
 
-The script sets its own display precision so CQ-editor stays responsive. Because of
-this, export STL and STEP by running the script with `python`, not from CQ-editor's
-Export menu. Frequencies near 15 take about half a minute to draw.
+The script sets its own display precision so CQ-editor stays responsive. CQ-editor's
+Export menu works for STL and STEP. Its STL uses the mesh drawn on screen, which is
+coarser than the script's at low frequencies; run the script with `python` for the finer
+one. Frequencies near 15 take about half a minute to draw.
 
 ## Credit and license
 

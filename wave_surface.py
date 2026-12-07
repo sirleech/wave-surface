@@ -21,6 +21,9 @@ length = 100.0          # along X
 width = 180.0           # along Y
 thickness = 0.5         # shell wall, measured square to the surface
 vertical_scale = 0.5    # 1 = same height proportions as the demonstration
+foot_height = 2.0       # underside this close to the bed is filled flat, 0 = none
+foot_margin = 3.0       # strip along each edge with no feet, keeps the edges clean
+foot_feather = 12.0     # distance inside that strip over which feet fade to full
 
 # Waves, same values as the demonstration's sliders
 amplitude_1 = 10        # amplitude of source 1, -10 to 10
@@ -39,6 +42,10 @@ if length <= 0 or width <= 0:
     raise ValueError("length and width must be greater than 0")
 if thickness <= 0:
     raise ValueError("thickness must be greater than 0")
+if foot_height < 0:
+    raise ValueError("foot_height must be 0 or more")
+if foot_margin < 0 or foot_feather <= 0:
+    raise ValueError("foot_margin must be 0 or more and foot_feather greater than 0")
 if vertical_scale <= 0:
     raise ValueError("vertical_scale must be greater than 0")
 if not (-10 <= amplitude_1 <= 10 and -10 <= amplitude_2 <= 10):
@@ -83,6 +90,12 @@ def underside(x, y):
     return float(np.min(height(x + ball_x, y + ball_y) - ball_z))
 
 
+def fade(t):
+    """0 below t=0, 1 above t=1, with a smooth S-shaped change between."""
+    t = np.clip(t, 0.0, 1.0)
+    return t * t * (3 - 2 * t)
+
+
 def spline_axis(size, spans):
     """Knots, multiplicities and control point positions of a cubic B-spline."""
     knots = TColStd_Array1OfReal(1, spans + 1)
@@ -101,14 +114,28 @@ def build():
     yknots, ymults, ys = spline_axis(width, max(16, math.ceil(width / wavelength * points_per_wave)))
     # The wave heights are used as control points, so the surface is a close,
     # slightly softened version of the formula that can never overshoot it.
-    # The underside stays below the top everywhere, so the two never cross.
+    z_top = np.array([[float(height(x, y)) for y in ys] for x in xs])
+    z_under = np.array([[underside(x, y) for y in ys] for x in xs])
+    bed = z_under.min()
+    z_top -= bed
+    z_under -= bed
+
+    # Flat feet: drop the low parts of the underside onto the bed, easing back up
+    # to the true underside by twice foot_height. Material is only added, so
+    # the top surface is unchanged, the wall is never thinner and nothing crosses.
+    if foot_height > 0:
+        flattened = z_under * fade(z_under / foot_height - 1)
+        # Fade the feet out towards the edges, so the cut edges stay a plain shell
+        x, y = np.meshgrid(xs, ys, indexing="ij")
+        from_edge = np.minimum.reduce([x, length - x, y, width - y])
+        z_under -= fade((from_edge - foot_margin) / foot_feather) * (z_under - flattened)
+
     upper = TColgp_Array2OfPnt(1, len(xs), 1, len(ys))
     lower = TColgp_Array2OfPnt(1, len(xs), 1, len(ys))
     for i, x in enumerate(xs):
         for j, y in enumerate(ys):
-            z = float(height(x, y))
-            upper.SetValue(i + 1, j + 1, cq.Vector(x, y, z).toPnt())
-            lower.SetValue(i + 1, j + 1, cq.Vector(x, y, underside(x, y)).toPnt())
+            upper.SetValue(i + 1, j + 1, cq.Vector(x, y, float(z_top[i, j])).toPnt())
+            lower.SetValue(i + 1, j + 1, cq.Vector(x, y, float(z_under[i, j])).toPnt())
     top, bottom = (
         cq.Face(BRepBuilderAPI_MakeFace(
             Geom_BSplineSurface(points, xknots, yknots, xmults, ymults, 3, 3), 1e-6).Face())
@@ -119,8 +146,7 @@ def build():
     solid = cq.Solid.makeSolid(cq.Shell.makeShell([top, bottom, *walls])).fix()
     if not solid.isValid():
         raise ValueError("could not build a valid solid; try other settings")
-    # Rest the lowest point on the bed
-    return cq.Workplane("XY").add(solid.translate((0, 0, -bottom.BoundingBox().zmin)))
+    return cq.Workplane("XY").add(solid)
 
 
 part = build()
@@ -129,7 +155,15 @@ if "show_object" in globals():  # running inside CQ-editor
     # CQ-editor's default display precision locks it up on wavy surfaces from
     # about frequency 5, so give this object its own, coarser, precision.
     from OCP.AIS import AIS_Shape
-    view = AIS_Shape(part.val().wrapped)
+
+    class Preview(AIS_Shape, cq.Shape):
+        """A display object that is also a cq.Shape, so the Export menu accepts it."""
+
+        def __init__(self, shape):
+            AIS_Shape.__init__(self, shape)
+            self.wrapped = shape
+
+    view = Preview(part.val().wrapped)
     view.SetOwnDeviationCoefficient(1e-3)
     view.SetOwnDeviationAngle(0.5 if frequency <= 5 else 1.0)
     show_object(view, name="wave_surface")
