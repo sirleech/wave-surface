@@ -13,7 +13,7 @@ is within `foot_height` of the bed it is filled down to Z=0, easing smoothly bac
 plain underside. This only adds material below, so the top surface is unchanged. There
 are no feet within `foot_margin` of an edge, and they fade in over the next
 `foot_feather`, so the cut edges are the same as a plain shell. The rest of the underside
-is still raised and will need supports. At the defaults the feet cover about 6% of the
+is still raised and will need supports. At the defaults the feet cover about 16% of the
 footprint. On parts only a few centimetres across, reduce the margin and feather or
 there will be little or no flat contact.
 
@@ -27,9 +27,9 @@ Edit these at the top of `wave_surface.py`.
 | `width` | 180 | Size along Y, mm |
 | `thickness` | 0.5 | Shell wall, mm |
 | `vertical_scale` | 0.5 | 1 keeps the demonstration's height proportions |
-| `foot_height` | 2 | Depth of the flat feet, mm; larger gives more contact, 0 none |
-| `foot_margin` | 3 | Strip along each edge with no feet, mm |
-| `foot_feather` | 12 | Distance over which feet fade in, mm |
+| `foot_height` | 3 | Depth of the flat feet, mm; larger gives more contact, 0 none |
+| `foot_margin` | 2 | Strip along each edge with no feet, mm |
+| `foot_feather` | 5 | Distance over which feet fade in, mm |
 | `amplitude_1` | 10 | Amplitude of source 1, -10 to 10 |
 | `amplitude_2` | 10 | Amplitude of source 2, -10 to 10 |
 | `frequency` | 5 | Radians per plot unit, 1 to 15 |

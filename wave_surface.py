@@ -21,9 +21,9 @@ length = 100.0          # along X
 width = 180.0           # along Y
 thickness = 0.5         # shell wall, measured square to the surface
 vertical_scale = 0.5    # 1 = same height proportions as the demonstration
-foot_height = 2.0       # underside this close to the bed is filled flat, 0 = none
-foot_margin = 3.0       # strip along each edge with no feet, keeps the edges clean
-foot_feather = 12.0     # distance inside that strip over which feet fade to full
+foot_height = 3.0       # underside this close to the bed is filled flat, 0 = none
+foot_margin = 2.0       # strip along each edge with no feet, keeps the edges clean
+foot_feather = 5.0      # distance inside that strip over which feet fade to full
 
 # Waves, same values as the demonstration's sliders
 amplitude_1 = 10        # amplitude of source 1, -10 to 10
