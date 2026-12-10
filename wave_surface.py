@@ -19,7 +19,10 @@ from OCP.TColStd import TColStd_Array1OfInteger, TColStd_Array1OfReal
 # Size, mm
 length = 100.0          # along X
 width = 180.0           # along Y
+isShell = False         # True = thin shell, False = solid block with a flat bottom
 thickness = 0.5         # shell wall, measured square to the surface
+base_thickness = 2.0    # solid only: height under the lowest trough
+floor_percent = 200     # solid only: extra floor, as % of the wave height
 vertical_scale = 0.5    # 1 = same height proportions as the demonstration
 foot_height = 3.0       # underside this close to the bed is filled flat, 0 = none
 foot_margin = 2.0       # strip along each edge with no feet, keeps the edges clean
@@ -61,8 +64,14 @@ if not 0.1 <= mesh_size <= 2:
     raise ValueError("mesh_size must be between 0.1 and 2")
 if length <= 0 or width <= 0:
     raise ValueError("length and width must be greater than 0")
+if not isinstance(isShell, bool):
+    raise ValueError("isShell must be True or False")
 if thickness <= 0:
     raise ValueError("thickness must be greater than 0")
+if base_thickness <= 0:
+    raise ValueError("base_thickness must be greater than 0")
+if floor_percent < 0:
+    raise ValueError("floor_percent must be 0 or more")
 if foot_height < 0:
     raise ValueError("foot_height must be 0 or more")
 if foot_margin < 0 or foot_feather <= 0:
@@ -190,20 +199,27 @@ def build():
     # The wave heights are used as control points, so the surface is a close,
     # slightly softened version of the formula that can never overshoot it.
     z_top = np.array([[float(height(x, y)) for y in ys] for x in xs])
-    z_under = np.array([[underside(x, y) for y in ys] for x in xs])
-    bed = z_under.min()
-    z_top -= bed
-    z_under -= bed
+    if isShell:
+        z_under = np.array([[underside(x, y) for y in ys] for x in xs])
+        bed = z_under.min()
+        z_top -= bed
+        z_under -= bed
 
-    # Flat feet: drop the low parts of the underside onto the bed, easing back up
-    # to the true underside by twice foot_height. Material is only added, so
-    # the top surface is unchanged, the wall is never thinner and nothing crosses.
-    if foot_height > 0:
-        flattened = z_under * fade(z_under / foot_height - 1)
-        # Fade the feet out towards the edges, so the cut edges stay a plain shell
-        x, y = np.meshgrid(xs, ys, indexing="ij")
-        from_edge = np.minimum.reduce([x, length - x, y, width - y])
-        z_under -= fade((from_edge - foot_margin) / foot_feather) * (z_under - flattened)
+        # Flat feet: drop the low parts of the underside onto the bed, easing back up
+        # to the true underside by twice foot_height. Material is only added, so
+        # the top surface is unchanged, the wall is never thinner and nothing crosses.
+        if foot_height > 0:
+            flattened = z_under * fade(z_under / foot_height - 1)
+            # Fade the feet out towards the edges, so the cut edges stay a plain shell
+            x, y = np.meshgrid(xs, ys, indexing="ij")
+            from_edge = np.minimum.reduce([x, length - x, y, width - y])
+            z_under -= fade((from_edge - foot_margin) / foot_feather) * (z_under - flattened)
+    else:
+        # Solid: flat on the bed. The floor under the lowest trough lifts the waves
+        # without changing their shape.
+        floor = base_thickness + floor_percent / 100 * np.ptp(z_top)
+        z_top += floor - z_top.min()
+        z_under = np.zeros_like(z_top)
 
     upper = TColgp_Array2OfPnt(1, len(xs), 1, len(ys))
     lower = TColgp_Array2OfPnt(1, len(xs), 1, len(ys))
