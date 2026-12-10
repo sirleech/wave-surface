@@ -64,7 +64,7 @@ Edit these at the top of `wave_surface.py`.
 | `isShell` | `False` | `True` for a shell, `False` for a solid block |
 | `thickness` | 0.5 | Shell wall, mm |
 | `base_thickness` | 2 | Solid only: height under the lowest trough, mm |
-| `floor_percent` | 200 | Solid only: extra floor height, % of the wave height |
+| `floor_percent` | 0 | Solid only: extra floor height, % of the wave height |
 | `vertical_scale` | 0.5 | 1 keeps the demonstration's height proportions |
 | `foot_height` | 3 | Depth of the flat feet, mm; larger gives more contact, 0 none |
 | `foot_margin` | 2 | Strip along each edge with no feet, mm |

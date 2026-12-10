@@ -22,7 +22,7 @@ width = 180.0           # along Y
 isShell = False         # True = thin shell, False = solid block with a flat bottom
 thickness = 0.5         # shell wall, measured square to the surface
 base_thickness = 2.0    # solid only: height under the lowest trough
-floor_percent = 200     # solid only: extra floor, as % of the wave height
+floor_percent = 0       # solid only: extra floor, as % of the wave height
 vertical_scale = 0.5    # 1 = same height proportions as the demonstration
 foot_height = 3.0       # underside this close to the bed is filled flat, 0 = none
 foot_margin = 2.0       # strip along each edge with no feet, keeps the edges clean
